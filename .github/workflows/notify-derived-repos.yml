@@ -2,30 +2,33 @@ name: Notify Derived Repos
 
 on:
   workflow_call:
-    secrets:
-      TEMPLATE_SYNC_TOKEN:
-        required: true
+
+permissions:
+  id-token: write
 
 jobs:
   dispatch:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Fetch bot token
+        id: bot
+        uses: echolink-studios/.github/.github/actions/bot-token@main
+
       - name: Dispatch template-sync to derived repos
         uses: actions/github-script@v9
         with:
-          github-token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
+          github-token: ${{ steps.bot.outputs.token }}
           script: |
             const branch = context.ref.replace('refs/heads/', '');
             console.log(`Template branch "${branch}" was updated.`);
-            console.log(`Scanning org repos for template-sync.yml workflow...`);
+            console.log(`Scanning repos of the bot for template-sync.yml workflow...`);
 
-            // List all org repos and check each one for the template-sync workflow
+            // List all repos the bot is installed on and check each one for the template-sync workflow
             // via the Contents API. This is always accurate (no search index delay)
             // and avoids the deprecated code search endpoint.
             const SKIP = new Set(['templates', '.github']);
-            const allRepos = await github.paginate(github.rest.repos.listForOrg, {
-              org: 'echolink-studios',
+            const allRepos = await github.paginate(github.rest.apps.listReposAccessibleToInstallation, {
               per_page: 100
             });
 

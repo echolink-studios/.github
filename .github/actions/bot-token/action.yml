@@ -1,0 +1,11 @@
+name: Fetch bot token
+description: Fetch a GitHub token of the Echolink Studios Bot from Flagture with GitHub OIDC. It is revoked when the job ends.
+
+outputs:
+  token:
+    description: GitHub token, limited to what Flagture allows the calling shared workflow.
+
+runs:
+  using: node24
+  main: fetch-token.mjs
+  post: revoke-token.mjs
