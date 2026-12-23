@@ -7,33 +7,33 @@ on:
         description: "The template branch to sync from (e.g., nest-js, angular)"
         required: true
         type: string
-    secrets:
-      TEMPLATE_SYNC_TOKEN:
-        required: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  id-token: write
 
 jobs:
   sync:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Fetch bot token
+        id: bot
+        uses: echolink-studios/.github/.github/actions/bot-token@main
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
+          token: ${{ steps.bot.outputs.token }}
           fetch-depth: 0
 
       - name: Sync and create PR
         env:
-          GH_TOKEN: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          UPSTREAM_BRANCH: ${{ inputs.upstream_branch }}
         run: |
           set -euo pipefail
 
           TEMPLATE_REPO="https://x-access-token:${GH_TOKEN}@github.com/echolink-studios/templates.git"
-          UPSTREAM_BRANCH="${{ inputs.upstream_branch }}"
           BASE="${{ github.event.repository.default_branch }}"
           SYNC_BRANCH="chore/template-sync"
           LABEL="template-sync"
@@ -41,8 +41,8 @@ jobs:
           IGNORE_FILE=".templatesyncignore"
 
           # Configure git
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "echolink-studios-bot[bot]"
+          git config user.email "372820471+echolink-studios-bot[bot]@users.noreply.github.com"
 
           # Add template as remote and fetch
           git remote add template "$TEMPLATE_REPO" 2>/dev/null || git remote set-url template "$TEMPLATE_REPO"

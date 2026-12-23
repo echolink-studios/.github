@@ -7,13 +7,9 @@ on:
         required: false
         type: string
         default: .
-    secrets:
-      RELEASE_PLEASE:
-        required: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  id-token: write
 
 concurrency:
   group: release-please-${{ github.workflow }}-${{ github.ref }}-${{ inputs.path }}
@@ -25,9 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
+      - name: Fetch bot token
+        id: bot
+        uses: echolink-studios/.github/.github/actions/bot-token@main
+
       - name: Run Release Please
         uses: googleapis/release-please-action@v5
         with:
           release-type: node
-          token: ${{ secrets.RELEASE_PLEASE }}
+          token: ${{ steps.bot.outputs.token }}
           path: ${{ inputs.path }}
