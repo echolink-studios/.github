@@ -1,0 +1,62 @@
+name: Quality Checks
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: false
+        type: boolean
+        default: true
+        description: "Build the app with 'bun run build'"
+      library:
+        required: false
+        type: boolean
+        default: false
+        description: "Install and build the library with 'bun run lib:install' and 'bun run lib:build'"
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: quality-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-checks:
+    name: Quality Checks
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set Up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          registries: "@${{ github.repository_owner }}:https://npm.pkg.github.com/|$GITHUB_TOKEN"
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Install Library
+        if: inputs.library
+        run: bun run lib:install --frozen-lockfile
+
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: bun run lint
+
+      - name: Check Types
+        if: ${{ !cancelled() }}
+        run: bun run typecheck
+
+      - name: Build Library
+        if: ${{ !cancelled() && inputs.library }}
+        run: bun run lib:build
+
+      - name: Build App
+        if: ${{ !cancelled() && inputs.app }}
+        run: bun run build
