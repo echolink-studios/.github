@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ github.token }}
+      BUN_CONFIG: ${{ github.workspace }}/bunfig.toml
 
     steps:
       - name: Checkout
@@ -43,7 +44,7 @@ jobs:
 
       - name: Install Library
         if: inputs.library
-        run: bun run lib:install --frozen-lockfile
+        run: bun run lib:install --frozen-lockfile --config="$BUN_CONFIG"
 
       - name: Lint
         if: ${{ !cancelled() }}
