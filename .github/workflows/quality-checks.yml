@@ -39,12 +39,17 @@ jobs:
         with:
           registries: "@${{ github.repository_owner }}:https://npm.pkg.github.com/|$GITHUB_TOKEN"
 
-      - name: Install
-        run: bun install --frozen-lockfile
-
       - name: Install Library
         if: inputs.library
         run: bun run lib:install --frozen-lockfile --config="$BUN_CONFIG"
+
+      - name: Build Library
+        if: inputs.library
+        run: bun run lib:build
+
+      - name: Install
+        if: ${{ !cancelled() }}
+        run: bun install --frozen-lockfile
 
       - name: Lint
         if: ${{ !cancelled() }}
@@ -53,10 +58,6 @@ jobs:
       - name: Check Types
         if: ${{ !cancelled() }}
         run: bun run typecheck
-
-      - name: Build Library
-        if: ${{ !cancelled() && inputs.library }}
-        run: bun run lib:build
 
       - name: Build App
         if: ${{ !cancelled() && inputs.app }}
